@@ -127,7 +127,6 @@ fun TypeSelector(options: List<Pair<QuickKind, String>>, selected: QuickKind, on
 
 @Composable
 fun QuickAddScreen(vm: AppViewModel, initial: QuickKind, onClose: () -> Unit) {
-    val state by vm.state.collectAsState()
     var kind by remember { mutableStateOf(initial) }
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
@@ -168,17 +167,14 @@ fun QuickAddScreen(vm: AppViewModel, initial: QuickKind, onClose: () -> Unit) {
         when (kind) {
             QuickKind.EXPENSE -> {
                 NoteField(note, { note = it }, "备注（可选）")
-                Hint("支出先进开支池，等盘账时再归到具体用途。")
             }
             QuickKind.INCOME -> {
                 NoteField(note, { note = it }, "备注，比如 12月工资")
-                Hint("收入 ${formatMoney(state.snapshot?.prealloc?.balance ?: 0L)} 现可用于分配。")
             }
             QuickKind.BORROW -> {
                 NoteField(creditor, { creditor = it }, "债主 / 平台")
                 AmountField(totalDue, { totalDue = it }, "含息总应还")
                 NoteField(note, { note = it }, "备注（可选）")
-                Hint("借入不算收入，但它会让你欠得更多。")
             }
         }
     }
@@ -204,7 +200,7 @@ fun PendingScreen(vm: AppViewModel, onClose: () -> Unit) {
             }
         },
     ) {
-        Hint("待付是便签，不动任何余额。它只用来回答：最近有哪些钱是必须付的。")
+        Hint("只提醒，不动余额。")
         AmountField(amount, { amount = it }, "预计金额")
         NoteField(note, { note = it }, "是什么钱")
         DayField(day) { day = it }

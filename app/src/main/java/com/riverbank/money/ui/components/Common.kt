@@ -92,7 +92,7 @@ fun AnimatedMoney(
 }
 
 @Composable
-fun EmptyBlock(title: String, body: String, modifier: Modifier = Modifier) {
+fun EmptyBlock(title: String, body: String? = null, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -101,7 +101,7 @@ fun EmptyBlock(title: String, body: String, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
-        Hint(body)
+        body?.let { Hint(it) }
     }
 }
 

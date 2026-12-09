@@ -89,7 +89,7 @@ fun FundsScreen(vm: AppViewModel, onOpen: (Overlay) -> Unit) {
         }
 
         if (purposes.isEmpty()) {
-            item { EmptyBlock("还没有用途池", "建几个池，比如房租、还债、维生，收入进来就往里分配。") }
+            item { EmptyBlock("还没有用途池", "比如房租、还债、维生。") }
         }
 
         items(purposes, key = { it.id }) { pool ->
@@ -131,7 +131,7 @@ fun FundsScreen(vm: AppViewModel, onOpen: (Overlay) -> Unit) {
         }
 
         if (snap.pendingReconcile > 0) {
-            item { Hint("待盘账 ${formatMoney(snap.pendingReconcile)} 还没归到用途上，这部分钱已经花出去了。") }
+            item { Hint("待盘账 ${formatMoney(snap.pendingReconcile)}：已花出，未归位。") }
         }
     }
 }

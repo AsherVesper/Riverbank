@@ -60,7 +60,7 @@ fun DebtsScreen(vm: AppViewModel, onOpen: (Overlay) -> Unit) {
         },
     ) {
         if (snap.debts.isEmpty()) {
-            item { EmptyBlock("还没有记债务", "记一笔欠款，才知道还剩多少要走完。") }
+            item { EmptyBlock("还没有债务", "比如信用卡、花呗、私人借款。") }
         }
 
         open.forEach { debt ->

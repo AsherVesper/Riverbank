@@ -94,7 +94,7 @@ fun AllocateScreen(vm: AppViewModel, onClose: () -> Unit) {
             }
         },
     ) {
-        Hint("可分配 ${formatMoney(available)}。分配只是贴标签，不改变你实际有多少钱。")
+        Hint("可分配 ${formatMoney(available)}")
         snap?.purposes?.forEach { pool ->
             InlineAmount(pool.name, shares[pool.id] ?: "") { shares[pool.id] = it }
         }
@@ -128,7 +128,7 @@ fun ReconcileScreen(vm: AppViewModel, onClose: () -> Unit) {
             }
         },
     ) {
-        Hint("把已经花掉的钱按真实用途归位。这一步不改变你实际有多少钱，只是让账本追上现实。")
+        Hint("把已花的钱按用途归位。")
 
         SectionLabel("各用途花了多少")
         snap?.purposes?.forEach { pool ->
@@ -164,7 +164,7 @@ fun ReconcileScreen(vm: AppViewModel, onClose: () -> Unit) {
             unsettled.forEach { debt ->
                 InlineAmount(debt.name, payments[debt.id] ?: "") { payments[debt.id] = it }
             }
-            Hint("这些金额会从「欠多少」里减掉。别忘了给对应的池填上同样的数额。")
+            Hint("会从「欠多少」里减掉，记得给对应池填同样数额。")
         }
 
         DayField(day) { day = it }
@@ -193,7 +193,7 @@ fun TransferScreen(vm: AppViewModel, onClose: () -> Unit) {
             }
         },
     ) {
-        Hint("从一个池挪到另一个池。总余额不变，也不会进收支统计。")
+        Hint("总余额不变，不计入收支。")
         PoolPicker("从", pools, from) { from = it }
         PoolPicker("到", pools, to) { to = it }
         AmountField(amount, { amount = it }, "金额")

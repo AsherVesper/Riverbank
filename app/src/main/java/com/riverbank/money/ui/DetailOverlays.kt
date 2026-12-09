@@ -91,7 +91,6 @@ fun DebtEditorScreen(vm: AppViewModel, id: Long?, onClose: () -> Unit) {
             }
         },
     ) {
-        Hint("记下你实际到手的钱，和你最终要还的钱。差额就是这笔债的成本。")
         NoteField(name, { name = it }, "债主 / 平台")
         AmountField(received, { received = it }, "到手金额")
         AmountField(totalDue, { totalDue = it }, "含息总应还")
@@ -113,7 +112,7 @@ fun DebtEditorScreen(vm: AppViewModel, id: Long?, onClose: () -> Unit) {
         }
         if (hasDue) {
             DayField(dueDay) { dueDay = it }
-            Hint("只用来提醒，不会自动排期，也不会替你算利息。")
+            Hint("只提醒，不排期，不算利息。")
         }
 
         NoteField(note, { note = it }, "备注（可选）")
@@ -126,7 +125,7 @@ fun DebtEditorScreen(vm: AppViewModel, id: Long?, onClose: () -> Unit) {
             SectionLabel(
                 "已还 ${formatMoney(existing.repaid)} · 还欠 ${formatMoney(existing.remaining)}",
             )
-            Hint("还款在盘账时扣减，所以这里的数字跟上一次盘账。")
+            Hint("以上一次盘账为准。")
         }
     }
 }
@@ -173,9 +172,6 @@ fun PoolDetailScreen(vm: AppViewModel, poolId: Long, onClose: () -> Unit) {
             return@OverlayPage
         }
         AnimatedMoney(pool.balance, MaterialTheme.typography.headlineMedium)
-        if (pool.balance < 0L) {
-            Hint("超支 ${formatMoney(-pool.balance)}。这个负数就是还没平掉的账。")
-        }
         if (editing) {
             NoteField(name, { name = it }, "池名")
             SubmitButton("改名", name.isNotBlank()) {
@@ -272,7 +268,6 @@ fun LogScreen(vm: AppViewModel, onClose: () -> Unit) {
             }
         },
     ) {
-        Hint("这是一份流入流出日志。真正的答案在总览那四个数里。")
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             logFilters.forEach { (kind, label) ->
                 val active = kind == filter
@@ -288,7 +283,7 @@ fun LogScreen(vm: AppViewModel, onClose: () -> Unit) {
         }
 
         if (entries.isEmpty()) {
-            EmptyBlock("还没有记录", "记一笔收支，这里就会长出来。")
+            EmptyBlock("还没有记录")
         }
 
         entries.forEach { entry ->
@@ -356,14 +351,14 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
 
     OverlayPage(title = "设置", onClose = { vm.cancelImport(); onClose() }) {
         SectionLabel("数据")
-        Hint("导出是一份纯文本 JSON，里面只有原始流水，没有任何算出来的余额。这样即使以后表结构改了，旧文件也还能读回来。")
+        Hint("纯文本 JSON，只存原始流水。")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SubmitButton(if (busy) "准备中…" else "导出数据", enabled = !busy && pending == null) {
                 busy = true
                 scope.launch {
                     runCatching { exporter.launch(suggestedName) }.onFailure {
                         busy = false
-                        vm.showNotice("这台机器上打不开文件选择器，改用「手动拷贝 riverbank.db」")
+                        vm.showNotice("打不开文件选择器，改用手动拷贝 db")
                     }
                 }
             }
@@ -379,7 +374,7 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
             }
         }
         if (pending == null) {
-            Hint("导入是整库替换，不做合并。选完文件先把它算出来的四个数给你看，你点头才写库；不点头就什么都不动。")
+            Hint("导入是整库替换，不做合并。")
         } else {
             SectionLabel("这个文件")
             Hint(
@@ -401,21 +396,19 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
             )
             pending.warnings.forEach { Hint("注意：$it") }
             SubmitButton("确认：用这个文件覆盖全部数据", enabled = !busy) { vm.commitImport() }
-            GhostButton(text = "取消，现在的账不动", onClick = { vm.cancelImport() })
+            GhostButton(text = "取消", onClick = { vm.cancelImport() })
         }
 
         SectionLabel("统计窗口")
         WindowChips(listOf(7, 15, 30, 90, 180), state.windowDays) { vm.setWindow(it) }
-        Hint("「未来要付」只看窗口内的待付和还款日。")
 
         SectionLabel("账本")
         Hint("现金 ${formatMoney(snap?.cash ?: 0L)} · 欠 ${formatMoney(snap?.totalDebt ?: 0L)} · 净资产 ${formatMoney(snap?.netWorth ?: 0L)}")
-        Hint("四个数都由流水推导，没有单独存放的余额。改任何一笔历史，其他数字会自动跟上。")
 
         SectionLabel("规则")
         Hint("收入进预分配池 → 分配到用途 → 支出先进开支池 → 盘账时归位并还债。")
 
         SectionLabel("版本 ${BuildConfig.VERSION_NAME}")
-        Hint("桌面小组件、盘账趋势图、还款提醒在下一版。")
+        Hint("下一版：小组件、趋势图、提醒。")
     }
 }

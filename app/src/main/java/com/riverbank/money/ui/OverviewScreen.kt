@@ -105,7 +105,7 @@ fun OverviewScreen(vm: AppViewModel, onOpen: (Overlay) -> Unit) {
                 }
 
                 if (snap.upcoming.isEmpty() && snap.dueDebts.isEmpty()) {
-                    Hint("还没有记待付。记下来，才知道这笔钱能不能动。")
+                    Hint("还没有待付。")
                 }
                 snap.upcoming.forEach { pending ->
                     Row(
@@ -153,7 +153,7 @@ fun OverviewScreen(vm: AppViewModel, onOpen: (Overlay) -> Unit) {
                     }
                 }
                 if (snap.entries.isEmpty()) {
-                    EmptyBlock("账本还是空的", "先记一笔收入，再把它分配到各个用途。")
+                    EmptyBlock("账本还是空的", "先记一笔收入。")
                 }
                 snap.entries.take(5).forEach { entry -> EntryRow(entry) }
             }
