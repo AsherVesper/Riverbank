@@ -189,6 +189,7 @@
 - 签名：本机原来的 debug key 已复制进仓库 `keystore/riverbank.jks`，debug / release 两种构建都用它签名。换电脑、重装系统都不再改变身份。
 - 包名：固定为 `com.riverbank.money.debug`（`applicationIdSuffix = ".debug"` 保留）。**任何交付都必须用同一个包名**——去掉后缀听起来更干净，但它等于装一个新 App，旧数据在另一个包里看不见。
 - 前提：这是自用侧载应用，签名保护的是"能不能覆盖安装"，不是商业分发。若将来上架，必须换成 Play 托管密钥，届时需要一次性数据导出。
+- **已知并接受的代价（2026-12-09）**：仓库 `github.com/AsherVesper/Riverbank` 是公开的，且 `keystore/riverbank.jks` 就在里面。任何拿到它的人都能签出包名相同的 APK，在手机上来一次覆盖安装。收回办法：仓库转 Private，或把该文件移出 git 历史后改用下面的档位 A。
 
 ### 门二：数据库 schema
 
