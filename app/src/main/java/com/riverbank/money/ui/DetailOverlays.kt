@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.riverbank.money.AppViewModel
+import com.riverbank.money.BuildConfig
 import com.riverbank.money.core.EntryKind
 import com.riverbank.money.core.EntryRecord
 import com.riverbank.money.core.PoolKind
@@ -43,6 +44,7 @@ import com.riverbank.money.ui.components.GhostButton
 import com.riverbank.money.ui.components.Hint
 import com.riverbank.money.ui.components.NoteField
 import com.riverbank.money.ui.components.SectionLabel
+import com.riverbank.money.ui.components.tappable
 import com.riverbank.money.ui.theme.MoneyStyle
 import com.riverbank.money.ui.theme.TightGap
 import java.time.LocalDate
@@ -300,7 +302,7 @@ fun LogScreen(vm: AppViewModel, onClose: () -> Unit) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
+                        .tappable {
                             if (entry.kind == EntryKind.INCOME || entry.kind == EntryKind.BORROW ||
                                 entry.kind == EntryKind.EXPENSE
                             ) {
@@ -413,7 +415,7 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
         SectionLabel("规则")
         Hint("收入进预分配池 → 分配到用途 → 支出先进开支池 → 盘账时归位并还债。")
 
-        SectionLabel("版本 0.2.1")
+        SectionLabel("版本 ${BuildConfig.VERSION_NAME}")
         Hint("桌面小组件、盘账趋势图、还款提醒在下一版。")
     }
 }

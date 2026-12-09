@@ -36,6 +36,8 @@ import com.riverbank.money.ui.components.EmptyBlock
 import com.riverbank.money.ui.components.Hint
 import com.riverbank.money.ui.components.NoteField
 import com.riverbank.money.ui.components.SectionLabel
+import com.riverbank.money.ui.components.tappable
+import com.riverbank.money.ui.components.ScreenChrome
 import com.riverbank.money.ui.theme.BlockGap
 import com.riverbank.money.ui.theme.MoneyStyle
 import com.riverbank.money.ui.theme.RowGap
@@ -52,20 +54,16 @@ fun FundsScreen(vm: AppViewModel, onOpen: (Overlay) -> Unit) {
     val channels = snap.pools.filter { it.kind != PoolKind.PURPOSE }
     val purposes = snap.purposes
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 28.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(BlockGap),
-    ) {
-        item {
+    ScreenChrome(
+        header = {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SectionLabel("资金池")
                 TextButton(onClick = { adding = !adding }) {
                     Text(if (adding) "收起" else "新增池", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 }
             }
-        }
-
+        },
+    ) {
         if (adding) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TightGap)) {
@@ -143,7 +141,7 @@ private fun ChannelRow(pool: PoolView, pending: Long, onOpen: (Long) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onOpen(pool.id) },
+            .tappable { onOpen(pool.id) },
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -167,7 +165,7 @@ private fun PurposeRow(pool: PoolView, onOpen: (Long) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onOpen(pool.id) }
+            .tappable { onOpen(pool.id) }
             .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,

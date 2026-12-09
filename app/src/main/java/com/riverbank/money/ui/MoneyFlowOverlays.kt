@@ -34,6 +34,7 @@ import com.riverbank.money.ui.components.DayField
 import com.riverbank.money.ui.components.Hint
 import com.riverbank.money.ui.components.NoteField
 import com.riverbank.money.ui.components.SectionLabel
+import com.riverbank.money.ui.components.tappable
 import com.riverbank.money.ui.theme.MoneyStyle
 import com.riverbank.money.ui.theme.TightGap
 import java.time.LocalDate
@@ -217,7 +218,7 @@ private fun PoolPicker(label: String, pools: List<PoolView>, selected: Long?, on
                         else -> MaterialTheme.colorScheme.outline
                     },
                     modifier = Modifier
-                        .clickable { onSelect(pool.id) }
+                        .tappable { onSelect(pool.id) }
                         .padding(vertical = 4.dp),
                 )
             }

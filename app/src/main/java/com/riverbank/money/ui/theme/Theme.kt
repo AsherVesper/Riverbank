@@ -66,12 +66,19 @@ private val RiverbankShapes = Shapes(
     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
 )
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun RiverbankTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkScheme else LightScheme,
-        typography = RiverbankTypography,
-        shapes = RiverbankShapes,
-        content = content,
-    )
+    // No platform stretch/glow at the edges: it deforms the whole content plane, which reads as soft
+    // plastic. The page skeleton carries the edge signal instead (fixed header + lift hairline).
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.foundation.LocalOverscrollConfiguration provides null,
+    ) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkScheme else LightScheme,
+            typography = RiverbankTypography,
+            shapes = RiverbankShapes,
+            content = content,
+        )
+    }
 }

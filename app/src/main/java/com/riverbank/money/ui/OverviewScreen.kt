@@ -1,6 +1,5 @@
 package com.riverbank.money.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,11 +28,11 @@ import com.riverbank.money.core.formatMoney
 import com.riverbank.money.ui.components.AnimatedMoney
 import com.riverbank.money.ui.components.EmptyBlock
 import com.riverbank.money.ui.components.Hint
+import com.riverbank.money.ui.components.ScreenChrome
 import com.riverbank.money.ui.components.SectionLabel
-import com.riverbank.money.ui.theme.BlockGap
+import com.riverbank.money.ui.components.tappable
 import com.riverbank.money.ui.theme.MoneyStyle
 import com.riverbank.money.ui.theme.RowGap
-import com.riverbank.money.ui.theme.ScreenMargin
 import com.riverbank.money.ui.theme.TightGap
 
 @Composable
@@ -43,21 +40,15 @@ fun OverviewScreen(vm: AppViewModel, onOpen: (Overlay) -> Unit) {
     val state by vm.state.collectAsState()
     val snap = state.snapshot ?: return Box(Modifier.fillMaxSize())
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 28.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(BlockGap),
-    ) {
-        item {
+    ScreenChrome(
+        header = {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SectionLabel("河湾")
                 TextButton(onClick = { onOpen(Overlay.Settings) }) {
                     Text("设置", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 }
             }
-        }
 
-        item {
             Column(verticalArrangement = Arrangement.spacedBy(TightGap)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -74,8 +65,8 @@ fun OverviewScreen(vm: AppViewModel, onOpen: (Overlay) -> Unit) {
                     MiniStat("可自由调配", snap.free, MaterialTheme.colorScheme.primary)
                 }
             }
-        }
-
+        },
+    ) {
         if (snap.pendingReconcile > 0) {
             item {
                 Surface(
@@ -87,7 +78,7 @@ fun OverviewScreen(vm: AppViewModel, onOpen: (Overlay) -> Unit) {
                 ) {
                     Row(
                         modifier = Modifier
-                            .clickable { onOpen(Overlay.Reconcile) }
+                            .tappable { onOpen(Overlay.Reconcile) }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,

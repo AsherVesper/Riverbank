@@ -26,6 +26,8 @@ import com.riverbank.money.ui.components.AnimatedMoney
 import com.riverbank.money.ui.components.EmptyBlock
 import com.riverbank.money.ui.components.Hint
 import com.riverbank.money.ui.components.SectionLabel
+import com.riverbank.money.ui.components.tappable
+import com.riverbank.money.ui.components.ScreenChrome
 import com.riverbank.money.ui.theme.BlockGap
 import com.riverbank.money.ui.theme.MoneyStyle
 import com.riverbank.money.ui.theme.ScreenMargin
@@ -39,21 +41,15 @@ fun DebtsScreen(vm: AppViewModel, onOpen: (Overlay) -> Unit) {
     val closed = snap.debts.filter { it.settled }
     val first = snap.debtSeries.firstOrNull()
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 28.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(BlockGap),
-    ) {
-        item {
+    ScreenChrome(
+        header = {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SectionLabel("我现在欠多少钱")
                 TextButton(onClick = { onOpen(Overlay.Debt(null)) }) {
                     Text("添加债务", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 }
             }
-        }
 
-        item {
             Column(verticalArrangement = Arrangement.spacedBy(RowGap2)) {
                 AnimatedMoney(snap.totalDebt, MaterialTheme.typography.displaySmall)
                 if (snap.debtSeries.size >= 2 && first != null) {
@@ -61,8 +57,8 @@ fun DebtsScreen(vm: AppViewModel, onOpen: (Overlay) -> Unit) {
                     Hint("最早记录 ${formatMoney(first)} · 净资产 ${formatMoney(snap.netWorth)}")
                 }
             }
-        }
-
+        },
+    ) {
         if (snap.debts.isEmpty()) {
             item { EmptyBlock("还没有记债务", "记一笔欠款，才知道还剩多少要走完。") }
         }
@@ -79,7 +75,7 @@ fun DebtsScreen(vm: AppViewModel, onOpen: (Overlay) -> Unit) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onOpen(Overlay.Debt(debt.id)) },
+                                .tappable { onOpen(Overlay.Debt(debt.id)) },
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(debt.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
@@ -99,7 +95,7 @@ private fun DebtCard(debt: DebtView, onOpen: (Long) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onOpen(debt.id) }
+            .tappable { onOpen(debt.id) }
             .padding(vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(TightGap),
     ) {

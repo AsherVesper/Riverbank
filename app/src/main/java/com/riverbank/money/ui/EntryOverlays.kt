@@ -1,16 +1,20 @@
 package com.riverbank.money.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
@@ -52,12 +56,22 @@ fun OverlayPage(
     footer: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
         SheetHeader(title, onClose)
+        // Lift-on-scroll: the line is only there once content has actually gone under the header,
+        // and it fades in over the first 24dp instead of snapping.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .graphicsLayer { alpha = (scroll.value / 24f).coerceIn(0f, 1f) }
+                .background(MaterialTheme.colorScheme.outlineVariant)
+        )
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(horizontal = ScreenMargin, vertical = RowGap),
             verticalArrangement = Arrangement.spacedBy(RowGap),
         ) {

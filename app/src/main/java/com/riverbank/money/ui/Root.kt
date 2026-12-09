@@ -1,6 +1,10 @@
 package com.riverbank.money.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.riverbank.money.AppViewModel
 import com.riverbank.money.ui.theme.RiverbankTheme
@@ -103,11 +108,23 @@ fun Root(vm: AppViewModel) {
                 },
                 floatingActionButton = {
                     if (overlay is Overlay.None) {
+                        val fabSource = remember { MutableInteractionSource() }
+                        val fabPressed by fabSource.collectIsPressedAsState()
+                        val fabScale by animateFloatAsState(
+                            if (fabPressed) 0.95f else 1f,
+                            spring(dampingRatio = 0.72f, stiffness = 1_600f),
+                            label = "fabPress",
+                        )
                         FloatingActionButton(
                             onClick = { overlay = Overlay.Quick(QuickKind.EXPENSE) },
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                             shape = MaterialTheme.shapes.small,
+                            interactionSource = fabSource,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = fabScale
+                                scaleY = fabScale
+                            },
                         ) { Icon(Icons.Default.Add, contentDescription = "记一笔") }
                     }
                 },
