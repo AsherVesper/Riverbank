@@ -25,7 +25,7 @@ data class DebtRecord(
     val createdAt: Long,
 )
 
-data class AllocationRow(val debtId: Long, val cents: Long, val day: Long)
+data class AllocationRow(val debtId: Long, val cents: Long, val day: Long, val entryId: Long = 0L)
 
 data class PendingRecord(val id: Long, val amount: Long, val expectedDay: Long, val note: String, val done: Boolean)
 

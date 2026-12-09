@@ -39,12 +39,14 @@ import com.riverbank.money.ui.components.AmountField
 import com.riverbank.money.ui.components.AnimatedMoney
 import com.riverbank.money.ui.components.DayField
 import com.riverbank.money.ui.components.EmptyBlock
+import com.riverbank.money.ui.components.GhostButton
 import com.riverbank.money.ui.components.Hint
 import com.riverbank.money.ui.components.NoteField
 import com.riverbank.money.ui.components.SectionLabel
 import com.riverbank.money.ui.theme.MoneyStyle
 import com.riverbank.money.ui.theme.TightGap
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 
 @Composable
 private fun smallMoneyStyle(): TextStyle = MaterialTheme.typography.bodyMedium.merge(MoneyStyle)
@@ -327,8 +329,61 @@ fun LogScreen(vm: AppViewModel, onClose: () -> Unit) {
 fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
     val state by vm.state.collectAsState()
     val snap = state.snapshot
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var confirmImport by remember { mutableStateOf(false) }
+
+    val exporter = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) {
+            busy = false
+            vm.showNotice("没有选择位置，导出取消了")
+        } else {
+            vm.exportBackup(uri)
+            busy = false
+        }
+    }
+    val importer = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        busy = false
+        confirmImport = false
+        if (uri != null) vm.importBackup(uri)
+    }
+    val suggestedName = "riverbank-" + LocalDate.now().toString() + ".json"
 
     OverlayPage(title = "设置", onClose = onClose) {
+        SectionLabel("数据")
+        Hint("导出是一份纯文本 JSON，里面只有原始流水，没有任何算出来的余额。这样即使以后表结构改了，旧文件也还能读回来。")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SubmitButton(if (busy) "准备中…" else "导出数据", enabled = !busy) {
+                busy = true
+                scope.launch {
+                    runCatching { exporter.launch(suggestedName) }.onFailure {
+                        busy = false
+                        vm.showNotice("这台机器上打不开文件选择器，改用「手动拷贝 riverbank.db」")
+                    }
+                }
+            }
+            SubmitButton("导入数据", enabled = !busy && confirmImport) {
+                busy = true
+                scope.launch {
+                    runCatching { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                        .onFailure {
+                            busy = false
+                            vm.showNotice("这台机器上打不开文件选择器")
+                        }
+                }
+            }
+        }
+        if (!confirmImport) {
+            GhostButton(text = "我要导入一个备份文件", onClick = { confirmImport = true })
+        } else {
+            Hint("导入会整库替换现在的数据，不能只并进来。确认后才可选文件。")
+            GhostButton(text = "取消导入", onClick = { confirmImport = false })
+        }
+
         SectionLabel("统计窗口")
         WindowChips(listOf(7, 15, 30, 90, 180), state.windowDays) { vm.setWindow(it) }
         Hint("「未来要付」只看窗口内的待付和还款日。")
@@ -337,13 +392,10 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
         Hint("现金 ${formatMoney(snap?.cash ?: 0L)} · 欠 ${formatMoney(snap?.totalDebt ?: 0L)} · 净资产 ${formatMoney(snap?.netWorth ?: 0L)}")
         Hint("四个数都由流水推导，没有单独存放的余额。改任何一笔历史，其他数字会自动跟上。")
 
-        SectionLabel("备份")
-        Hint("数据是一个 SQLite 文件（riverbank.db）。v1 没有内置导出，复制应用数据目录下的这个文件就是完整备份。")
-
         SectionLabel("规则")
         Hint("收入进预分配池 → 分配到用途 → 支出先进开支池 → 盘账时归位并还债。")
 
-        SectionLabel("版本 0.1.0 · v1")
+        SectionLabel("版本 0.2.0")
         Hint("桌面小组件、盘账趋势图、还款提醒在下一版。")
     }
 }

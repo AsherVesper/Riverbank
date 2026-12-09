@@ -10,6 +10,7 @@ import com.riverbank.money.core.Snapshot
 import com.riverbank.money.data.Outcome
 import com.riverbank.money.data.Repository
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Immutable
 data class UiState(
@@ -52,6 +54,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             repo.ensureSeeded()
             bump()
         }
+    }
+
+    /** Surface a message in the same toast channel the record flows use. */
+    fun showNotice(message: String) {
+        toast.value = message
     }
 
     private fun bump() {
@@ -117,6 +124,55 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun settlePending(id: Long) = act { repo.settlePending(id, LocalDate.now().toEpochDay()) }
 
     suspend fun poolHistory(id: Long) = repo.poolHistory(id)
+
+    /** Backup in, backup out. Both touch the file system off the main thread and never throw. */
+    fun exportBackup(uri: android.net.Uri) {
+        viewModelScope.launch {
+            val app = getApplication<RiverbankApp>()
+            val dump = repo.dump()
+            val text = com.riverbank.money.core.encodeBackup(dump, LocalDate.now(), System.currentTimeMillis())
+            val failure = kotlin.runCatching {
+                withContext(Dispatchers.IO) {
+                    app.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                        ?: error("无法写入所选位置")
+                }
+            }.exceptionOrNull()
+            showNotice(
+                if (failure != null) "导出失败：${failure.message}"
+                else "已导出 ${dump.entries.size} 条记录、${dump.lines.size} 条记账行"
+            )
+        }
+    }
+
+    fun importBackup(uri: android.net.Uri) {
+        viewModelScope.launch {
+            val app = getApplication<RiverbankApp>()
+            val text = kotlin.runCatching {
+                withContext(Dispatchers.IO) {
+                    app.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } ?: error("读不到所选文件")
+                }
+            }
+            if (text.isFailure) {
+                showNotice("导入失败：${text.exceptionOrNull()?.message}")
+                return@launch
+            }
+            when (val parsed = com.riverbank.money.core.decodeBackup(text.getOrThrow())) {
+                is com.riverbank.money.core.BackupRead.Broken ->
+                    showNotice("文件不完整，没有导入：" + parsed.problems.take(3).joinToString("；"))
+
+                is com.riverbank.money.core.BackupRead.Valid -> {
+                    val outcome = repo.restore(parsed.dump)
+                    if (outcome is Outcome.Rejected) {
+                        showNotice("导入失败：${outcome.reason}")
+                    } else {
+                        bump()
+                        val warn = parsed.warnings.firstOrNull()?.let { "（$it）" } ?: ""
+                        showNotice("已导入 ${parsed.dump.entries.size} 条记录、${parsed.dump.lines.size} 条记账行$warn")
+                    }
+                }
+            }
+        }
+    }
 }
 
 fun entrySortKey(entry: EntryRecord): String = entry.day.toString()

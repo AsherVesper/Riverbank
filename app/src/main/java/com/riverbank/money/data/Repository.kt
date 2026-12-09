@@ -1,5 +1,6 @@
 package com.riverbank.money.data
 
+import androidx.room.withTransaction
 import com.riverbank.money.core.AllocationRow
 import com.riverbank.money.core.DebtRecord
 import com.riverbank.money.core.EntryKind
@@ -45,6 +46,48 @@ class Repository(private val db: AppDatabase) {
     )
 
     private suspend fun cashNow(): Long = entryDao.allLines().sumOf { it.delta }
+
+    /** Raw primitives for a backup file. Nothing derived is written out, on purpose. */
+    suspend fun dump(): com.riverbank.money.core.LedgerDump = com.riverbank.money.core.LedgerDump(
+        pools = poolDao.all().map { com.riverbank.money.core.PoolRow(it.id, it.name, PoolKind.valueOf(it.kind), it.sort, it.archived) },
+        entries = entryDao.all().map { EntryRecord(it.id, it.day, it.createdAt, EntryKind.valueOf(it.kind), it.note, it.amount) },
+        lines = entryDao.allLines().map { com.riverbank.money.core.LineRow(it.entryId, it.poolId, it.delta) },
+        debts = debtDao.all().map { com.riverbank.money.core.DebtRecord(it.id, it.name, it.received, it.totalDue, it.nextDueDay, it.note, it.createdAt) },
+        allocations = debtDao.allAllocations().map { com.riverbank.money.core.AllocationRow(it.debtId, it.cents, it.day, it.entryId) },
+        pendings = pendingDao.all().map { PendingRecord(it.id, it.amount, it.expectedDay, it.note, it.done) },
+    )
+
+    /**
+     * Whole-library replace, inside one transaction, keeping every original id so the ledger lines
+     * still point at the right entries. clearAllTables runs with foreign keys deferred, so insert
+     * order is free.
+     */
+    suspend fun restore(dump: com.riverbank.money.core.LedgerDump): Outcome =
+        db.withTransaction {
+            db.clearAllTables()
+            dump.pools.forEach { poolDao.insert(PoolEntity(it.id, it.name, it.kind.name, it.sort, it.archived)) }
+            dump.entries.forEach { entryDao.insert(EntryEntity(it.id, it.day, it.createdAt, it.kind.name, it.note, it.amount)) }
+            if (dump.lines.isNotEmpty()) {
+                entryDao.insertLines(dump.lines.map { LineEntity(entryId = it.entryId, poolId = it.poolId, delta = it.delta) })
+            }
+            dump.debts.forEach {
+                debtDao.insert(DebtEntity(it.id, it.name, it.received, it.totalDue, it.nextDueDay, it.note, it.createdAt))
+            }
+            if (dump.allocations.isNotEmpty()) {
+                debtDao.insertAllocations(
+                    dump.allocations.map { AllocationEntity(debtId = it.debtId, entryId = it.entryId, cents = it.cents, day = it.day) }
+                )
+            }
+            dump.pendings.forEach { pendingDao.insert(PendingEntity(it.id, it.amount, it.expectedDay, it.note, it.done)) }
+            // The two structural pools are assumed everywhere else, so guarantee them.
+            if (poolDao.byKind(PoolKind.PREALLOC.name) == null) {
+                poolDao.insert(PoolEntity(name = "预分配", kind = PoolKind.PREALLOC.name, sort = 0))
+            }
+            if (poolDao.byKind(PoolKind.SUSPENSE.name) == null) {
+                poolDao.insert(PoolEntity(name = "开支池", kind = PoolKind.SUSPENSE.name, sort = 1))
+            }
+            Outcome.Saved
+        }
 
     suspend fun poolHistory(poolId: Long): List<com.riverbank.money.core.PoolLineView> {
         val entries = entryDao.all().associateBy { it.id }
