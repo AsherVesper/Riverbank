@@ -353,7 +353,7 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
         SectionLabel("数据")
         Hint("纯文本 JSON，只存原始流水。")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SubmitButton(if (busy) "准备中…" else "导出数据", enabled = !busy && pending == null) {
+            SubmitButton(if (busy) "准备中…" else "导出数据", enabled = !busy && pending == null, modifier = Modifier.weight(1f)) {
                 busy = true
                 scope.launch {
                     runCatching { exporter.launch(suggestedName) }.onFailure {
@@ -362,7 +362,7 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
                     }
                 }
             }
-            SubmitButton("选择备份文件", enabled = !busy && pending == null) {
+            SubmitButton("导入备份", enabled = !busy && pending == null, modifier = Modifier.weight(1f)) {
                 busy = true
                 scope.launch {
                     runCatching { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }

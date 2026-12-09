@@ -88,7 +88,12 @@ fun OverlayPage(
 }
 
 @Composable
-fun SubmitButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+fun SubmitButton(
+    label: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -98,7 +103,7 @@ fun SubmitButton(label: String, enabled: Boolean, onClick: () -> Unit) {
             disabledContainerColor = MaterialTheme.colorScheme.outlineVariant,
             disabledContentColor = MaterialTheme.colorScheme.outline,
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) { Text(label, style = MaterialTheme.typography.bodyMedium) }
 }
 
