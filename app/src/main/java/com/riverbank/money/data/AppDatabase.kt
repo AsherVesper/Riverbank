@@ -24,9 +24,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun pendingDao(): PendingDao
 
     companion object {
+        /**
+         * No destructive fallback on purpose: a missing migration must crash in front of us rather
+         * than silently drop the user's whole ledger. Add an AutoMigration (schemas are exported)
+         * whenever the version below is bumped.
+         */
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "riverbank.db")
-                .fallbackToDestructiveMigration()
                 .build()
     }
 }

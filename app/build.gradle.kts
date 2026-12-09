@@ -17,12 +17,25 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        create("riverbank") {
+            // The machine's original debug key, checked into the repo, so every future build
+            // installs over the existing app instead of demanding an uninstall.
+            storeFile = file("$rootDir/keystore/riverbank.jks")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("riverbank")
         }
         debug {
             applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("riverbank")
         }
     }
 
