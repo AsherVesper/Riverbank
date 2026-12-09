@@ -46,7 +46,7 @@ sealed interface BackupRead {
 }
 
 /** Informational figures carried alongside a dump. */
-data class Checks(val cash: Long, val totalDebt: Long)
+data class Checks(val cash: Long, val totalDebt: Long, val exportedAt: Long? = null)
 
 private fun JsonElement.optString(key: String): String =
     (this as JsonObject)[key]?.jsonPrimitive?.contentOrNullSafe() ?: ""
@@ -161,8 +161,9 @@ fun decodeBackup(text: String): BackupRead {
 
     val meta = root["meta"]?.jsonArray?.firstOrNull() as? JsonObject
     val checks = Checks(
-        cash = meta?.get("cash")?.jsonPrimitive?.takeIf { it.isLong() }?.long ?: 0L,
-        totalDebt = meta?.get("totalDebt")?.jsonPrimitive?.takeIf { it.isLong() }?.long ?: 0L,
+        cash = meta?.optLong("cash") ?: 0L,
+        totalDebt = meta?.optLong("totalDebt") ?: 0L,
+        exportedAt = meta?.optLongOrNull("exportedAt"),
     )
 
     val pools = mutableListOf<PoolRow>()

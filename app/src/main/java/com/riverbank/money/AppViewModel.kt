@@ -25,6 +25,23 @@ data class UiState(
     val snapshot: Snapshot? = null,
     val windowDays: Int = 30,
     val toast: String? = null,
+    val pendingImport: StagedImport? = null,
+)
+
+/**
+ * A parsed backup file waiting for the user to agree to overwrite. Shown with the numbers this file
+ * would produce, because "导入会覆盖全部数据" is only a real warning if you can see what you are
+ * replacing it with.
+ */
+@Immutable
+data class StagedImport(
+    val dump: com.riverbank.money.core.LedgerDump,
+    val cash: Long,
+    val free: Long,
+    val totalDebt: Long,
+    val pendingReconcile: Long,
+    val exportedAtMillis: Long?,
+    val warnings: List<String>,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,6 +53,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val tick = MutableStateFlow(0)
     private val window = MutableStateFlow(prefs.getInt("window_days", 30))
     private val toast = MutableStateFlow<String?>(null)
+    private val staged = MutableStateFlow<StagedImport?>(null)
 
     val state: StateFlow<UiState> = window.flatMapLatest { days ->
         tick.flatMapLatest {
@@ -44,8 +62,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }.let { snapshotFlow ->
-        kotlinx.coroutines.flow.combine(snapshotFlow, window, toast) { snap, days, note ->
-            UiState(snap, days, note)
+        kotlinx.coroutines.flow.combine(snapshotFlow, window, toast, staged) { snap, days, note, pending ->
+            UiState(snap, days, note, pending)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 
@@ -144,6 +162,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Read and validate a backup file. Nothing is written to the database until `commitImport`. */
     fun importBackup(uri: android.net.Uri) {
         viewModelScope.launch {
             val app = getApplication<RiverbankApp>()
@@ -157,18 +176,55 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             when (val parsed = com.riverbank.money.core.decodeBackup(text.getOrThrow())) {
-                is com.riverbank.money.core.BackupRead.Broken ->
+                is com.riverbank.money.core.BackupRead.Broken -> {
+                    staged.value = null
                     showNotice("文件不完整，没有导入：" + parsed.problems.take(3).joinToString("；"))
+                }
 
                 is com.riverbank.money.core.BackupRead.Valid -> {
-                    val outcome = repo.restore(parsed.dump)
-                    if (outcome is Outcome.Rejected) {
-                        showNotice("导入失败：${outcome.reason}")
-                    } else {
-                        bump()
-                        val warn = parsed.warnings.firstOrNull()?.let { "（$it）" } ?: ""
-                        showNotice("已导入 ${parsed.dump.entries.size} 条记录、${parsed.dump.lines.size} 条记账行$warn")
-                    }
+                    val preview = com.riverbank.money.core.deriveSnapshot(
+                        pools = parsed.dump.pools,
+                        lines = parsed.dump.lines,
+                        entries = parsed.dump.entries,
+                        debts = parsed.dump.debts,
+                        allocations = parsed.dump.allocations,
+                        pending = parsed.dump.pendings,
+                        today = LocalDate.now(),
+                        windowDays = 30,
+                    )
+                    val meta = parsed.checks.exportedAt
+                    staged.value = StagedImport(
+                        dump = parsed.dump,
+                        cash = preview.cash,
+                        free = preview.free,
+                        totalDebt = preview.totalDebt,
+                        pendingReconcile = preview.pendingReconcile,
+                        exportedAtMillis = meta,
+                        warnings = parsed.warnings,
+                    )
+                }
+            }
+        }
+    }
+
+    fun cancelImport() {
+        staged.value = null
+    }
+
+    /** The overwrite itself, deliberately behind a button that shows what the file contains. */
+    fun commitImport() {
+        val pending = staged.value ?: return
+        staged.value = null
+        viewModelScope.launch {
+            when (val outcome = repo.restore(pending.dump)) {
+                is Outcome.Rejected -> showNotice("导入失败：${outcome.reason}")
+                Outcome.Saved -> {
+                    bump()
+                    val warn = pending.warnings.firstOrNull()?.let { "（$it）" } ?: ""
+                    showNotice(
+                        "已导入 ${pending.dump.entries.size} 条记录、${pending.dump.lines.size} 条记账行" +
+                            "，现金 ${com.riverbank.money.core.formatMoney(pending.cash)}$warn"
+                    )
                 }
             }
         }

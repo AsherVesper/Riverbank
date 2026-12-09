@@ -177,6 +177,33 @@ class BackupTest {
         assertTrue((read as BackupRead.Valid).warnings.any { it.contains("不一致") })
     }
 
+    @Test
+    fun acceptsAFileWithNothingButPendingsAndOneAllocation() {
+        // The shape a real first week exports as: 一笔收入 + 一次分配 + 一叠待付便签，没有债务。
+        val dump = LedgerDump(
+            pools = pools.take(4),
+            entries = listOf(
+                entryOf(1, EntryKind.INCOME, 13_00),
+                entryOf(2, EntryKind.ALLOCATE, 13_00),
+            ),
+            lines = listOf(
+                LineRow(1, prealloc, 13_00),
+                LineRow(2, prealloc, -13_00),
+                LineRow(2, life, 13_00),
+            ),
+            debts = emptyList(),
+            allocations = emptyList(),
+            pendings = (1L..7L).map { PendingRecord(it, it * 10_00, today.toEpochDay() + it, "便签$it", false) },
+        )
+        val read = decodeBackup(encodeBackup(dump, today, System.currentTimeMillis()))
+        assertTrue(read is BackupRead.Valid)
+        assertEquals(numbers(dump), numbers((read as BackupRead.Valid).dump))
+        assertTrue(read.warnings.isEmpty())
+    }
+
+    private fun entryOf(id: Long, kind: EntryKind, amount: Long) =
+        EntryRecord(id, today.toEpochDay(), id, kind, "", amount)
+
     // ---- hand-written JSON, because these cases cannot be expressed by editing a good dump ----
 
     private fun doc(

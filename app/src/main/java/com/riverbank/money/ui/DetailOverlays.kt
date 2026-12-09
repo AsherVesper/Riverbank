@@ -331,7 +331,6 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
     val snap = state.snapshot
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    var confirmImport by remember { mutableStateOf(false) }
 
     val exporter = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
@@ -348,16 +347,16 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
     ) { uri ->
         busy = false
-        confirmImport = false
         if (uri != null) vm.importBackup(uri)
     }
     val suggestedName = "riverbank-" + LocalDate.now().toString() + ".json"
+    val pending = state.pendingImport
 
-    OverlayPage(title = "设置", onClose = onClose) {
+    OverlayPage(title = "设置", onClose = { vm.cancelImport(); onClose() }) {
         SectionLabel("数据")
         Hint("导出是一份纯文本 JSON，里面只有原始流水，没有任何算出来的余额。这样即使以后表结构改了，旧文件也还能读回来。")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SubmitButton(if (busy) "准备中…" else "导出数据", enabled = !busy) {
+            SubmitButton(if (busy) "准备中…" else "导出数据", enabled = !busy && pending == null) {
                 busy = true
                 scope.launch {
                     runCatching { exporter.launch(suggestedName) }.onFailure {
@@ -366,7 +365,7 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
                     }
                 }
             }
-            SubmitButton("导入数据", enabled = !busy && confirmImport) {
+            SubmitButton("选择备份文件", enabled = !busy && pending == null) {
                 busy = true
                 scope.launch {
                     runCatching { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }
@@ -377,11 +376,30 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
                 }
             }
         }
-        if (!confirmImport) {
-            GhostButton(text = "我要导入一个备份文件", onClick = { confirmImport = true })
+        if (pending == null) {
+            Hint("导入是整库替换，不做合并。选完文件先把它算出来的四个数给你看，你点头才写库；不点头就什么都不动。")
         } else {
-            Hint("导入会整库替换现在的数据，不能只并进来。确认后才可选文件。")
-            GhostButton(text = "取消导入", onClick = { confirmImport = false })
+            SectionLabel("这个文件")
+            Hint(
+                "导出时间 " + (pending.exportedAtMillis?.let { millis ->
+                    java.time.Instant.ofEpochMilli(millis)
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                } ?: "未记录") +
+                    " · ${pending.dump.pools.size} 个池 · ${pending.dump.entries.size} 条记录 · ${pending.dump.lines.size} 条记账行" +
+                    " · ${pending.dump.debts.size} 笔债务 · ${pending.dump.pendings.size} 条待付"
+            )
+            Hint(
+                "导入后：现金 ${formatMoney(pending.cash)} · 可自由调配 ${formatMoney(pending.free)}" +
+                    " · 待盘账 ${formatMoney(pending.pendingReconcile)} · 欠 ${formatMoney(pending.totalDebt)}"
+            )
+            Hint(
+                "现在：现金 ${formatMoney(snap?.cash ?: 0L)} · 可自由调配 ${formatMoney(snap?.free ?: 0L)}" +
+                    " · 待盘账 ${formatMoney(snap?.pendingReconcile ?: 0L)} · 欠 ${formatMoney(snap?.totalDebt ?: 0L)}"
+            )
+            pending.warnings.forEach { Hint("注意：$it") }
+            SubmitButton("确认：用这个文件覆盖全部数据", enabled = !busy) { vm.commitImport() }
+            GhostButton(text = "取消，现在的账不动", onClick = { vm.cancelImport() })
         }
 
         SectionLabel("统计窗口")
@@ -395,7 +413,7 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit) {
         SectionLabel("规则")
         Hint("收入进预分配池 → 分配到用途 → 支出先进开支池 → 盘账时归位并还债。")
 
-        SectionLabel("版本 0.2.0")
+        SectionLabel("版本 0.2.1")
         Hint("桌面小组件、盘账趋势图、还款提醒在下一版。")
     }
 }
